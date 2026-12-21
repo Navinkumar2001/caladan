@@ -24,7 +24,9 @@ class StructureTests(unittest.TestCase):
             s.epsilon_fourier(1, 0, 0)
 
     def test_circle_average_and_translation(self):
-        s = cal.Structure(self.lattice, [self.patterned(), self.patterned(self.period / 4)])
+        s = cal.Structure(
+            self.lattice, [self.patterned(), self.patterned(self.period / 4)]
+        )
         self.assertAlmostEqual(s.epsilon_fourier(0, 0, 0), 4 - 3 * math.pi / 16)
         # At radius a/4, J1(pi/2) = 0.5668240889058739.
         first = -0.75 * 0.5668240889058739
