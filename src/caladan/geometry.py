@@ -154,10 +154,23 @@ class Structure:
 
     lattice: Lattice
     _layers: tuple[Layer, ...]
+    lower: Material | None
+    upper: Material | None
 
-    def __init__(self, lattice: Lattice, layers: Iterable[Layer]) -> None:
+    def __init__(
+        self,
+        lattice: Lattice,
+        layers: Iterable[Layer],
+        *,
+        lower: Material | None = None,
+        upper: Material | None = None,
+    ) -> None:
         if not isinstance(lattice, Lattice):
             raise TypeError("lattice must be a Lattice")
+        for name, medium in (("lower", lower), ("upper", upper)):
+            if medium is not None and not isinstance(medium, Material):
+                raise TypeError(f"{name} must be a Material or None")
+            object.__setattr__(self, name, medium)
         stack = tuple(layers)
         if not stack:
             raise ValueError("at least one layer is required")
@@ -174,6 +187,28 @@ class Structure:
     def layers(self) -> list[Layer]:
         """Return a copy of the layer list ordered from bottom to top."""
         return list(self._layers)
+
+    def epsilon_at(self, z: float) -> complex:
+        """Cell-average relative permittivity at z in metres from the stack bottom.
+
+        Each interface belongs to the medium above it. Exterior queries
+        require the corresponding semi-infinite material.
+        """
+        if math.isnan(z):
+            raise ValueError("z cannot be NaN")
+        if z < 0:
+            if self.lower is None:
+                raise ValueError("lower cladding is unspecified")
+            return self.lower.epsilon
+
+        top = 0.0
+        for i, layer in enumerate(self._layers):
+            top += layer.thickness
+            if z < top:
+                return self.epsilon_fourier(i, 0, 0)
+        if self.upper is None:
+            raise ValueError("upper cladding is unspecified")
+        return self.upper.epsilon
 
     def epsilon_fourier(self, layer: int, m: int, n: int) -> complex:
         """Average ε(r) exp(-i G·r) over one cell, with G = m b1 + n b2."""

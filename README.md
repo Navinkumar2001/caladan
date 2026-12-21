@@ -18,6 +18,7 @@ The [example](examples/circular_hole.py) prints the cell average and two higher 
 ## Geometry and conventions
 
 - A structure shares one in-plane lattice across all layers, following [Legume](https://legume.readthedocs.io/en/latest/generated/legume.PhotCryst.html) and [S4](https://web.stanford.edu/group/fan/S4/python_api.html). Layers are indexed from zero, bottom to top.
+- Pass optional `lower` and `upper` materials to `Structure` for semi-infinite claddings. They have no layer indices. `structure.epsilon_at(z)` returns the in-plane average relative permittivity at height z in metres. The first finite layer starts at zero. Each interface belongs to the medium above it. Sampling an unspecified exterior raises `ValueError`.
 - Use metres for all lengths. Construct a lattice with `Lattice.square(period)`, `Lattice.rectangular(a, b)`, `Lattice.triangular(period)` or two Cartesian vectors `Lattice(a1, a2)`.
 - Each layer is uniform or has one circular inclusion per cell. As in [Meep](https://meep.readthedocs.io/en/latest/Python_User_Interface/), geometry carries its material and center. The center defaults to the origin. Periodic copies may touch but cannot overlap.
 - Materials are nonmagnetic with constant real or complex index and relative permittivity ε = n². With time dependence exp(−iωt), positive imaginary index denotes attenuation. The optional `active=True` flag only labels a layer.
