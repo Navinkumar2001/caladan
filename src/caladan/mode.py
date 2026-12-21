@@ -1,0 +1,119 @@
+"""Bound TE modes of the cell-averaged, lossless guide."""
+
+import math
+from bisect import bisect_right
+from collections.abc import Callable
+from dataclasses import dataclass
+
+from scipy.integrate import quad
+from scipy.linalg import eigh_tridiagonal
+from scipy.optimize import brentq
+
+from .geometry import Structure, _positive
+
+
+@dataclass(frozen=True, slots=True)
+class TEMode:
+    """Propagation constant (rad/m) and unit-power field at height z (m)."""
+
+    beta: float
+    field: Callable[[float], float]
+
+
+def _basis(q: float, x: float) -> tuple[float, float]:
+    """Solution and slope at x for y'' + q y = 0, y(0)=0, y'(0)=1."""
+    if q == 0:
+        return x, 1.0
+    h = math.sqrt(abs(q))
+    if q > 0:
+        return math.sin(h * x) / h, math.cos(h * x)
+    return math.sinh(h * x) / h, math.cosh(h * x)
+
+
+def solve_te(structure: Structure, wavelength: float) -> TEMode:
+    """Find the nodeless TE mode at vacuum wavelength in metres.
+
+    Require real positive averaged permittivities and both claddings.
+    Raise ValueError if there is no bound mode. The real field has
+    integral of its square over all z equal to one (Liang 2011, Eqs. 15, 22).
+    """
+    _positive(wavelength, "wavelength")
+    layers = structure.layers
+    values = [
+        structure.epsilon_at(-math.inf),
+        *(structure.epsilon_fourier(i, 0, 0) for i in range(len(layers))),
+        structure.epsilon_at(math.inf),
+    ]
+    if any(v.imag or not math.isfinite(v.real) or v.real <= 0 for v in values):
+        raise ValueError("TE modes require real positive relative permittivity")
+    lower, *films, upper = [v.real for v in values]
+    cutoff = max(lower, upper)
+    peak = max(films)
+    if peak <= cutoff:
+        raise ValueError("no bound TE mode")
+
+    k = math.tau / wavelength
+    # Split long films to keep each exact segment below its first sine
+    # pole and avoid large hyperbolic factors throughout the root bracket.
+    nodes = [0.0]
+    eps = []
+    for film, layer in zip(films, layers, strict=True):
+        start = nodes[-1]
+        phase = k * layer.thickness * math.sqrt(max(peak - film, film - cutoff))
+        count = max(1, math.ceil(phase / (math.pi / 2)))
+        for j in range(1, count + 1):
+            nodes.append(start + layer.thickness * (j / count))
+            eps.append(film)
+    widths = [b - a for a, b in zip(nodes[:-1], nodes[1:], strict=True)]
+
+    def matching(s: float):
+        # s = (beta/k)^2. Sum outward slopes at each node. A zero
+        # eigenvalue enforces slope continuity, including decaying tails.
+        diagonal = [math.sqrt(s - lower)]
+        off = []
+        for e, d in zip(eps, widths, strict=True):
+            y, dy = _basis(e - s, k * d)
+            diagonal[-1] += dy / y
+            diagonal.append(dy / y)
+            off.append(-1 / y)
+        diagonal[-1] += math.sqrt(s - upper)
+        return eigh_tridiagonal(diagonal, off, select="i", select_range=(0, 0))
+
+    # Negative off-diagonals give the lowest eigenvector one sign.
+    # Its eigenvalue increases with s and crosses zero last.
+    def residual(s: float) -> float:
+        return float(matching(s)[0][0])
+
+    if residual(cutoff) >= 0:
+        raise ValueError("no bound TE mode")
+    s = brentq(residual, cutoff, peak, xtol=1e-15)
+    if s <= cutoff:
+        raise ValueError("no numerically resolved bound TE mode")
+    amplitudes = abs(matching(s)[1][:, 0]).tolist()
+    bottom_decay = k * math.sqrt(s - lower)
+    top_decay = k * math.sqrt(s - upper)
+
+    def profile(z: float) -> float:
+        if math.isnan(z):
+            raise ValueError("z cannot be NaN")
+        if z < 0:
+            return amplitudes[0] * math.exp(bottom_decay * z)
+        if z >= nodes[-1]:
+            return amplitudes[-1] * math.exp(-top_decay * (z - nodes[-1]))
+        i = bisect_right(nodes, z) - 1
+        q = eps[i] - s
+        left = _basis(q, k * (nodes[i + 1] - z))[0]
+        right = _basis(q, k * (z - nodes[i]))[0]
+        return (amplitudes[i] * left + amplitudes[i + 1] * right) / _basis(
+            q, k * widths[i]
+        )[0]
+
+    power = amplitudes[0] ** 2 / (2 * bottom_decay) + amplitudes[-1] ** 2 / (
+        2 * top_decay
+    )
+    for i in range(len(widths)):
+        power += quad(
+            lambda z: profile(z) ** 2, nodes[i], nodes[i + 1], epsabs=0, epsrel=1e-12
+        )[0]
+    norm = math.sqrt(power)
+    return TEMode(k * math.sqrt(s), lambda z: profile(z) / norm)
