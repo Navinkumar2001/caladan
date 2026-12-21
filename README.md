@@ -33,3 +33,7 @@ The [example](examples/circular_hole.py) prints the cell average and two higher 
 ## Contributing
 
 See the [contribution guide](CONTRIBUTING.md) for development setup, numerical validation and review expectations. The [glossary](GLOSSARY.md) defines the physical terms used here. The [changelog](CHANGELOG.md) tracks user-visible changes.
+
+## Theory and validation
+
+Start with the [mathematical conventions and reference calculation](docs/theory/conventions.md). The [periodic model](docs/theory/liang-2011.md) and [finite-cavity extension](docs/theory/liang-2012.md) describe the planned solvers and their published benchmarks.

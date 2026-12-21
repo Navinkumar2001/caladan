@@ -1,0 +1,49 @@
+# Mathematical conventions and numerical validation
+
+These conventions apply to the existing geometry interface and future solver contributions. The equations below use [Liang 2011](liang-2011.md) numbering.
+
+## Units and signs
+
+- Use metres, seconds, Hz and radians. Vacuum wavelength λ₀ gives k₀ = 2π/λ₀ and ω = 2πc/λ₀. Report normalized frequency as a/λ₀. Convert inverse centimetres to inverse metres by multiplying by 100.
+- Layers run bottom to top along +z. Use Cartesian x and y in the plane. The primitive and reciprocal vectors satisfy aᵢ·bⱼ = 2πδᵢⱼ, including for a reversed basis.
+- Fields use exp(−iωt). A forward plane wave exp(+ik₀nz) decays for Im(n) > 0. For the real-index reference guide, Liang's positive amplitude gain in Eq. 4 corresponds to Im(n) = −α̃/k₀ in Caladan. Keep the paper's eigenvalue convention explicit when reporting results. A passive outgoing wave must carry energy out of the guide.
+- The public coefficient is the cell average of ε(r) exp(−iG·r), G = m b₁ + n b₂. For the same spatial permittivity, Eq. 12 uses **ξ(m,n) = epsilon_fourier(layer, −m, −n)**. Conjugating a coefficient works only for real permittivity. A translation by a/4 along x multiplies the public (1,0) coefficient by −i on an axis-aligned square lattice.
+- Use the paper's ordered amplitudes (Rx, Sx, Ry, Sy) for Eq. 19. In Eq. 14 these multiply the (1,0), (−1,0), (0,1), (0,−1) terms of the negative-exponent expansion. The x pair carries Ey and the y pair carries Ex. Document any change of basis before comparing matrices.
+- Report the paper's amplitude threshold α and radiation power loss αᵣ = 2α separately for the radiation-only periodic problem. The finite-cavity threshold includes lateral leakage. Always label αL as dimensionless.
+
+## Vertical reference check
+
+For a passive bound TE mode, solve Θ″ + (k₀² ε̄ − β²)Θ = 0 with continuous Θ and Θ′. Use P = ∫|Θ|² dz over all z including exterior tails. Normalize to P = 1 and choose a real positive peak for display. A layer overlap is its share of P. Equation 21 additionally weights material gain by index and k₀/β₀.
+
+The following independent calculation uses the [2011 stack](liang-2011.md) at f = 0.16. It gives a Bragg reference for the averaged guide, before coupling splits the modes. These numbers are derived here, not read from a figure.
+
+```python
+from cmath import cos, sin, sqrt
+from math import tau
+
+from scipy.optimize import brentq
+
+
+def mismatch(u):
+    # u = a / wavelength, z measured in periods, beta*a fixed at 2*pi
+    gamma = tau * sqrt(1 - 11.0224 * u**2)
+    field, slope = 1, gamma
+    for epsilon, width in [(12.7449, 0.2), (10.865716, 0.4), (12.8603, 0.3)]:
+        q = tau * sqrt(epsilon * u**2 - 1)
+        c, s = cos(q * width), sin(q * width)
+        field, slope = c * field + s * slope / q, -q * s * field + c * slope
+    return (slope + gamma * field).real
+
+
+u = brentq(mismatch, 0.296, 0.298, xtol=1e-14)
+print(u, 295e-9 / u, 1 / u)
+```
+
+Expect u ≈ 0.2969443003, λ₀ ≈ 993.4523 nm and effective index ≈ 3.367635. The interval isolates this example's root. Use a separate analytic slab test for the general solver.
+
+## Evidence required for numerical changes
+
+1. Record geometry, units, reference equation, precision, solver settings and a command to reproduce the result. Derive expectations independently of the function under test.
+2. For scalar comparisons use |actual − reference| ≤ atol + rtol |reference|. Give atol in the observable's units. Set it from roundoff, discretization or reference resolution before inspecting the discrepancy. Near zero, report absolute error.
+3. Report the eigenpair residual ‖Av − λv‖₂ / ((‖A‖₂ + |λ|) ‖v‖₂) for nonzero denominators. Compare fields after phase alignment and degenerate modes by subspace. A small residual alone cannot validate the physical model.
+4. Refine one numerical control at a time on at least three levels. Record changes in frequency and loss separately. For finite cavities also report power imbalance relative to supplied power. Explain any plateau or failed check before claiming reproduction.
