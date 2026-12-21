@@ -81,3 +81,49 @@ class StructureTests(unittest.TestCase):
             structure.epsilon_fourier(0, 0.5, 1)
         with self.assertRaises(IndexError):
             structure.epsilon_fourier(-1, 0, 0)
+
+    def test_liang_vertical_profile(self):
+        # Liang (2011), Fig. 1, Table I and Eq. 11, air fraction 0.16.
+        a = 295e-9
+        gaas = cal.Material("GaAs", 3.57)
+        hole = cal.Circle(a * math.sqrt(0.16 / math.pi), self.air)
+        layers = [
+            cal.Layer(gaas, 0.2 * a),
+            cal.Layer(gaas, 0.4 * a, pattern=hole),
+            cal.Layer(cal.Material("active", math.sqrt(12.8603)), 0.3 * a, active=True),
+        ]
+        s = cal.Structure(
+            cal.Lattice.square(a),
+            layers,
+            lower=cal.Material("p-AlGaAs", 3.32),
+            upper=cal.Material("n-AlGaAs", 3.32),
+        )
+        self.assertEqual(s.layers, layers)
+        expected = [11.0224, 12.7449, 10.865716, 12.8603, 11.0224]
+        for i, value in enumerate(expected[1:-1]):
+            self.assertAlmostEqual(s.epsilon_fourier(i, 0, 0), value, delta=1e-12)
+        z = 0.0
+        for i in range(4):
+            with self.subTest(interface=i):
+                self.assertAlmostEqual(
+                    s.epsilon_at(math.nextafter(z, -math.inf)), expected[i], delta=1e-12
+                )
+                self.assertAlmostEqual(s.epsilon_at(z), expected[i + 1], delta=1e-12)
+            if i < len(layers):
+                z += layers[i].thickness
+        for z in (-math.inf, math.inf):
+            self.assertAlmostEqual(s.epsilon_at(z), 11.0224, delta=1e-12)
+
+    def test_distinct_and_unspecified_claddings(self):
+        layers = [self.patterned()]
+        s = cal.Structure(self.lattice, layers, lower=self.host, upper=self.air)
+        self.assertEqual(s.epsilon_at(-math.inf), 4)
+        self.assertEqual(s.epsilon_at(math.inf), 1)
+        with self.assertRaisesRegex(ValueError, "NaN"):
+            s.epsilon_at(math.nan)
+        bare = cal.Structure(self.lattice, layers)
+        for z, side in [(-1, "lower"), (100e-9, "upper")]:
+            with self.assertRaisesRegex(ValueError, side):
+                bare.epsilon_at(z)
+        with self.assertRaisesRegex(TypeError, "lower"):
+            cal.Structure(self.lattice, layers, lower=layers[0])
