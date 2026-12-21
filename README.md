@@ -1,6 +1,6 @@
 # Caladan
 
-Caladan is a Python library for modeling periodic optical structures in photonic crystal surface-emitting lasers (PCSELs). This first version calculates relative permittivity Fourier coefficients. Finite-cavity coupled-wave theory, gain dynamics, threshold and beam calculations are planned.
+Caladan is a Python library for modeling periodic optical structures in photonic crystal surface-emitting lasers (PCSELs). It calculates relative permittivity Fourier coefficients and the fundamental bound TE mode. Finite-cavity coupled-wave theory, gain dynamics, threshold and beam calculations are planned.
 
 ## Run the example
 
@@ -23,6 +23,12 @@ The [example](examples/circular_hole.py) prints the cell average and two higher 
 - Each layer is uniform or has one circular inclusion per cell. As in [Meep](https://meep.readthedocs.io/en/latest/Python_User_Interface/), geometry carries its material and center. The center defaults to the origin. Periodic copies may touch but cannot overlap.
 - Materials are nonmagnetic with constant real or complex index and relative permittivity ε = n². With time dependence exp(−iωt), positive imaginary index denotes attenuation. The optional `active=True` flag only labels a layer.
 - `structure.epsilon_fourier(layer, m, n)` returns the cell average of ε(r) exp(−iG·r), where G = m b₁ + n b₂ and aᵢ·bⱼ = 2πδᵢⱼ. For a centered disk of radius R, the nonzero harmonics equal the permittivity contrast times the disk area fraction times 2J₁(|G|R)/(|G|R).
+
+## Fundamental TE mode
+
+`caladan.solve_te(structure, wavelength)` takes a vacuum wavelength in metres and returns a `TEMode`. Both claddings must be specified. The solver uses each layer’s cell average and requires real, positive relative permittivities. It ignores the active label and raises `ValueError` if no bound mode exists.
+
+`mode.beta` is the positive propagation constant in rad/m. `mode.field(z)` returns the real, positive field at height z in metres, using the same origin as `epsilon_at`. The integral of its square over the full line is one, including both exponential tails. See [Liang et al. (2011), Eqs. 15 and 22](https://arxiv.org/pdf/1107.1772).
 
 ## Contributing
 
