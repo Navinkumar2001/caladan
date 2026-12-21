@@ -22,3 +22,7 @@ The [example](examples/circular_hole.py) prints the cell average and two higher 
 - Each layer is uniform or has one circular inclusion per cell. As in [Meep](https://meep.readthedocs.io/en/latest/Python_User_Interface/), geometry carries its material and center. The center defaults to the origin. Periodic copies may touch but cannot overlap.
 - Materials are nonmagnetic with constant real or complex index and relative permittivity ε = n². With time dependence exp(−iωt), positive imaginary index denotes attenuation. The optional `active=True` flag only labels a layer.
 - `structure.epsilon_fourier(layer, m, n)` returns the cell average of ε(r) exp(−iG·r), where G = m b₁ + n b₂ and aᵢ·bⱼ = 2πδᵢⱼ. For a centered disk of radius R, the nonzero harmonics equal the permittivity contrast times the disk area fraction times 2J₁(|G|R)/(|G|R).
+
+## Contributing
+
+See the [contribution guide](CONTRIBUTING.md) for development setup, numerical validation and review expectations. The [glossary](GLOSSARY.md) defines the physical terms used here. The [changelog](CHANGELOG.md) tracks user-visible changes.
