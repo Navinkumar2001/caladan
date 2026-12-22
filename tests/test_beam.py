@@ -1,17 +1,12 @@
 import math
-import sys
 import unittest
-from pathlib import Path
 
 import numpy as np
 from scipy.constants import c
 from scipy.integrate import quad
 
 import caladan as cal
-
-sys.path.insert(0, str(Path(__file__).parents[1] / "examples"))
-
-from finite import structure
+from benchmarks.liang_2012.device import structure
 
 LENGTH = 70e-6
 
@@ -187,9 +182,7 @@ class LiangBeamTests(unittest.TestCase):
         for shape in ("CC", "ET"):
             device = structure(shape)
             terms = cal.solve_coupling(device)
-            bands = cal.solve_periodic(
-                terms, cal.solve_bragg(device), basis=("Rx", "Sx", "Ry", "Sy")
-            )
+            bands = cal.solve_periodic(terms, cal.solve_bragg(device))
             target = LENGTH * (bands[0].detuning - 1j * bands[0].amplitude_loss)
             for n in (14, 28, 56):
                 (mode,) = cal.solve_finite(terms, LENGTH, sections=n, target=target)

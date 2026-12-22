@@ -4,9 +4,9 @@ import csv
 import sys
 
 import numpy as np
-from finite import structure
 
 import caladan as cal
+from benchmarks.liang_2012.device import structure
 
 # Reference: Liang 2012 Table 2, in A-D order at 70 μm.
 TABLE = {"CC": (0.23, 0.52, 2.18, 2.18), "ET": (0.43, 0.57, 2.08, 2.01)}
@@ -87,9 +87,7 @@ def main():
     for shape in ("CC", "ET"):
         guide = structure(shape)
         terms = cal.solve_coupling(guide)
-        bands = cal.solve_periodic(
-            terms, cal.solve_bragg(guide), basis=("Rx", "Sx", "Ry", "Sy")
-        )
+        bands = cal.solve_periodic(terms, cal.solve_bragg(guide))
         for n in (14, 28, 56):
             for size, label, mode, score in track(terms, bands, n):
                 lateral, radiation = losses(mode, terms, size * 1e-6)

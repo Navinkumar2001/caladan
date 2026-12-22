@@ -4,6 +4,7 @@
 
 ### Added
 
+- License Caladan under MIT.
 - Compute polarization-resolved far fields and divergence of finite-cavity modes. `solve_coupling` also returns the emitted wave amplitudes.
 - Reproduce Liu and Fan Figs. 7–8 transmission peaks with an optional S4 benchmark.
 - Compare Γ-point resonance splitting with Fan and Joannopoulos Fig. 4 and Meep in a runnable benchmark.
@@ -13,7 +14,6 @@
 - Solve the infinite periodic four-wave spectrum from assembled or supplied coupling matrices.
 - Include higher-order scattering in four-wave coupling with an adjustable square cutoff.
 - Compute separate direct and radiative four-wave coupling matrices in inverse metres.
-
 - Calculate complex Fourier coefficients for equilateral and right isosceles triangles and convert Liang harmonic indices.
 - Find the square-lattice Bragg frequency, effective index and layer overlaps of the fundamental TE mode.
 - Solve for the fundamental bound TE propagation constant and normalized field at a fixed vacuum wavelength.
@@ -23,4 +23,5 @@
 
 ### Changed
 
+- Comparisons with published results now live in `benchmarks/`, one directory per paper. See `benchmarks/README.md` for how to run them.
 - Caladan now uses Python and SciPy. Contributors can install the project with `python -m pip install -e .` without building a Rust extension.
