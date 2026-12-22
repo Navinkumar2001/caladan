@@ -44,11 +44,15 @@ def far_field(hole):
 
 
 def plot(beams, path):
-    import matplotlib
+    try:
+        import matplotlib
 
-    matplotlib.use("Agg")
-    import matplotlib.pyplot as plt
-    from matplotlib.colors import LinearSegmentedColormap
+        matplotlib.use("Agg")
+        import matplotlib.pyplot as plt
+        from matplotlib.colors import LinearSegmentedColormap
+    except ImportError:
+        print("matplotlib is not installed; skipping plot.")
+        return
 
     ramp = ["#ffffff", "#cce3fd", "#84b9f3", "#338ced", "#1b64be", "#0e3d7e"]
     colors = LinearSegmentedColormap.from_list("intensity", ramp)
