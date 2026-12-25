@@ -87,7 +87,11 @@ def random_starts(node):
     name = name_of(node.func)
     if name in {"eigs", "eigsh", "svds"} and "v0" not in keywords(node):
         yield f"{name} starts from a random vector; pass v0 from a seeded generator"
-    if name == "default_rng" and not node.args and not node.keywords:
+    if name == "default_rng" and (
+        not (node.args or node.keywords)
+        or (node.args and ast.unparse(node.args[0]) == "None")
+        or keywords(node).get("seed") == "None"
+    ):
         yield "default_rng needs a fixed seed, or results differ between runs"
 
 
