@@ -30,6 +30,7 @@
 
 ### Fixed
 
+- The Markdown checker validates local files and headings linked through reference definitions.
 - A failed `save_results` write preserves the previous archive. Successful saves replace the destination file. ([#284](https://github.com/oakb1ack/caladan/issues/284))
 - `solve_lasing` no longer fails with "no counterpart on the coarse grid" for a mode that is resolved only on the finer grid.
 - `write_gds` rejects rounding that joins separate hole outlines. Reduce the database unit to keep the gap open. ([#230](https://github.com/oakb1ack/caladan/issues/230))
