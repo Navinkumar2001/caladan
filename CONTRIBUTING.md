@@ -46,6 +46,20 @@ Prefer names and tests over narration, change history, and workaround notes. Kee
 
 `tools/check.py` runs Ruff, mypy and `tools/lint.py`, as CI does. When a review or a failure shows a mistake that a program can detect, add a rule to `tools/lint.py` with a message that says how to fix it and a test in `tests/test_lint.py`, not a sentence in `AGENTS.md`. First check that the rule catches the original mistake and passes on `main`.
 
+## Review GitHub Actions updates
+
+Dependabot groups routine action updates monthly across the workflows in
+`.github/workflows`. Keep each external action pinned to a full commit SHA.
+Check the SHA against the publisher's release, read its changes and keep the
+version comment in sync. Check every use of the action, including repeated
+steps in the release workflow.
+
+For `release.yml`, inspect permissions, publishing environments, artifact
+handoffs and the checks on the installed wheel. Verify that publishing still
+requires the intended tag and approvals. Review the diff and CI results
+manually before merging. Do not run a publishing job to test an update.
+Python dependencies follow their existing review process.
+
 ## Release a version
 
 1. For the first release, enable [Zenodo archiving](https://zenodo.org/account/settings/github/) for `oakb1ack/caladan`. Configure [TestPyPI](https://test.pypi.org/manage/account/publishing/) and [PyPI](https://pypi.org/manage/account/publishing/) pending publishers for project `caladan`, owner `oakb1ack`, repository `caladan`, workflow `release.yml` and environments `testpypi` and `pypi` respectively. Restrict both GitHub environments to release tags and require approval for `pypi`.
