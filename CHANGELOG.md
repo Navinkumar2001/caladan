@@ -10,6 +10,7 @@
 
 ### Added
 
+- Run `python tools/check_release.py v0.1.0` with a candidate tag to check release metadata locally before tagging.
 - Resume interrupted benchmark comparisons from completed records with `--checkpoint-dir`.
 - Use `python tools/test.py --timeout 120` to limit each test file to 120 seconds. The default remains unlimited.
 - Include refraction and angle-dependent reflection with `solve_far_field(mode, structure=structure)`, and choose the observation medium with `medium`. Light from an AlGaAs cladding loses 29% of its power at an air surface. ([#195](https://github.com/oakb1ack/caladan/issues/195))
