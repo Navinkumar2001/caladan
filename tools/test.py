@@ -101,13 +101,18 @@ def main(arguments=None):
         not math.isfinite(options.timeout) or options.timeout <= 0
     ):
         parser.error("--timeout must be a positive finite number of seconds")
-    files = {path.name: path for path in sorted((ROOT / "tests").glob("test_*.py"))}
+    tests_dir = ROOT / "tests"
+    pattern = "test_*.py"
+    files = {path.name: path for path in sorted(tests_dir.glob(pattern))}
     if unknown := set(options.names) - set(files):
         parser.error(f"unknown test files {', '.join(sorted(unknown))}")
     names = options.names or [
         *(name for name in SLOW if name in files),
         *(name for name in files if name not in SLOW),
     ]
+    if not names:
+        print(f"FAILED no test files matching {pattern} in {tests_dir}")
+        return True
     start, failed = time.perf_counter(), []
     with ThreadPoolExecutor(options.jobs) as pool:
         run_file = partial(run, timeout=options.timeout)
