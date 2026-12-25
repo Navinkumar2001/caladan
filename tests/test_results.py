@@ -60,6 +60,9 @@ def others(guide, reference, mode, beam):
         "convergence": cal.Convergence(study, study, study),
         "estimate": study.estimate("wavelength"),
         "stokes": beam.stokes(),
+        "cell": cal.solve_cell_field(
+            guide, mode.fields[:, 0, 0], 0, points=2, cutoff=1
+        ),
     }
 
 
