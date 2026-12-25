@@ -162,10 +162,15 @@ def prose(text):
 def anchors(path):
     """Return the anchors that GitHub gives to the headings of a file."""
     text = unfenced(path.read_text(encoding="utf-8"))
-    return {
-        re.sub(r"[^\w\- ]", "", heading.lower()).replace(" ", "-")
-        for heading in re.findall(r"^#+ +(.+?) *$", text, re.M)
-    }
+    next_suffix = {}
+    for heading in re.findall(r"^#+ +(.+?) *$", text, re.M):
+        base = re.sub(r"[^\w\- ]", "", heading.lower()).replace(" ", "-")
+        slug = base
+        while slug in next_suffix:
+            slug = f"{base}-{next_suffix[base]}"
+            next_suffix[base] += 1
+        next_suffix[slug] = 1
+    return set(next_suffix)
 
 
 def reference_key(label):
