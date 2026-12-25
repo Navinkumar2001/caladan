@@ -29,6 +29,19 @@ python -m benchmarks liang_2011 wenzel_2025/linewidth.csv
 
 The table shows the case of each quantity that changed most. The exit code is 1 if a change exceeds its limit. The limits are in [`__main__.py`](__main__.py).
 
+To keep completed records across an interruption, use a scratch directory with
+`--checkpoint-dir` and repeat the command:
+
+```sh
+python -m benchmarks --checkpoint-dir /tmp/caladan-checkpoints liang_2011
+```
+
+This option requires a Git checkout. A completed record is reused only when the
+Git revision, benchmark inputs, solver source and numerical environment match.
+The runner ignores incomplete or corrupt checkpoints and reports which records
+it resumed on stderr. Checkpoint files are separate from the recorded CSV data.
+Omit the option to compute every record again.
+
 Each benchmark also runs as a module from the repository root after installing Caladan.
 
 ```sh
