@@ -97,6 +97,16 @@ class LintTests(unittest.TestCase):
         )
         self.assertIn("add yaml", error)
 
+    def test_multiline_reference_and_tilde_fence(self):
+        path = self.write(
+            "a.md",
+            "~~~md\n[hidden][]\n[hidden]: example.md\n~~~\n"
+            "[guide][doc]\n\n[doc]:\n  missing.md\n",
+        )
+        errors = list(lint.broken_links(path))
+        self.assertEqual(len(errors), 1)
+        self.assertIn(":5: missing.md", errors[0])
+
     def test_reference_links(self):
         self.write("b.md", "## Results\n")
         path = self.write(

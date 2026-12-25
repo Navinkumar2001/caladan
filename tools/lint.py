@@ -143,19 +143,25 @@ def python_errors(path, declared=None):
                 yield f"{path}:{node.lineno}:{node.col_offset + 1}: {message}"
 
 
+def unfenced(text):
+    """Blank out fenced examples while preserving source line numbers."""
+    return re.sub(
+        r"^ {0,3}(`{3,}|~{3,})[^\n]*\n.*?(?:^ {0,3}\1[`~]*[ \t]*$|\Z)",
+        lambda match: "\n" * match[0].count("\n"),
+        text,
+        flags=re.M | re.S,
+    )
+
+
 def prose(text):
     """Blank out code, keeping the line numbers."""
-    fenced = re.sub(
-        r"^```.*?^```", lambda m: "\n" * m[0].count("\n"), text, flags=re.M | re.S
-    )
+    fenced = unfenced(text)
     return re.sub(r"`[^`\n]*`", lambda m: re.sub(r"[\[\]()]", " ", m[0]), fenced)
 
 
 def anchors(path):
     """Return the anchors that GitHub gives to the headings of a file."""
-    text = re.sub(
-        r"^```.*?^```", "", path.read_text(encoding="utf-8"), flags=re.M | re.S
-    )
+    text = unfenced(path.read_text(encoding="utf-8"))
     return {
         re.sub(r"[^\w\- ]", "", heading.lower()).replace(" ", "-")
         for heading in re.findall(r"^#+ +(.+?) *$", text, re.M)
@@ -167,13 +173,15 @@ def reference_key(label):
 
 
 def broken_links(path):
-    lines = prose(path.read_text(encoding="utf-8")).splitlines()
+    content = prose(path.read_text(encoding="utf-8"))
     definitions = {}
-    for line in lines:
-        match = re.match(r"^ {0,3}\[([^\]]+)\]:\s*(?:<([^>]+)>|(\S+))", line)
-        if match:
-            definitions.setdefault(reference_key(match[1]), match[2] or match[3])
-    for number, line in enumerate(lines, 1):
+    for match in re.finditer(
+        r"^ {0,3}\[([^\]\n]+)\]:[ \t]*(?:\n[ \t]*)?(?:<([^>\n]+)>|(\S+))",
+        content,
+        re.M,
+    ):
+        definitions.setdefault(reference_key(match[1]), match[2] or match[3])
+    for number, line in enumerate(content.splitlines(), 1):
         links = re.findall(r"\]\(([^)\s]+)\)", line)
         for text, label in re.findall(r"\[([^\]]*)\]\[([^\]]*)\]", line):
             target = definitions.get(reference_key(label or text))
