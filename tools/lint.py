@@ -131,13 +131,23 @@ def dependencies(path):
 
 def python_errors(path, declared=None):
     """Yield violations. declared holds the dependencies of a library file."""
-    yield from comments(path)
+    try:
+        yield from comments(path)
+        tree = ast.parse(path.read_bytes(), filename=str(path))
+    except tokenize.TokenError as error:
+        message, (line, column) = error.args
+        yield f"{path}:{line}:{column + 1}: fix Python syntax: {message}"
+        return
+    except SyntaxError as error:
+        where = f"{path}:{error.lineno or 1}:{error.offset or 1}"
+        yield f"{where}: fix Python syntax: {error.msg}"
+        return
     rules = [array_equality, random_starts]
     if path.parent != ROOT / "tests":
         rules.append(loss_labels)
     if declared is not None:
         rules += [integer_types, partial(undeclared, declared=declared)]
-    for node in ast.walk(ast.parse(path.read_bytes())):
+    for node in ast.walk(tree):
         for rule in rules:
             for message in rule(node):
                 yield f"{path}:{node.lineno}:{node.col_offset + 1}: {message}"

@@ -1,7 +1,10 @@
 import ast
+import subprocess
+import sys
 import unittest
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from unittest import mock
 
 from tools import lint
 
@@ -19,6 +22,32 @@ class LintTests(unittest.TestCase):
 
     def messages(self, rule, source):
         return [m for node in ast.walk(ast.parse(source)) for m in rule(node)]
+
+    def test_syntax_errors_do_not_hide_other_files(self):
+        (self.root / "tools").mkdir()
+        script = self.write(
+            "tools/lint.py", Path(lint.__file__).read_text(encoding="utf-8")
+        )
+        self.write("pyproject.toml", '[project]\ndependencies = ["numpy"]\n')
+        self.write("CHANGELOG.md", "## Unreleased\n")
+        self.write("a.py", "if True\n    pass\n")
+        self.write("b.py", "x = (\n")
+        self.write("c.py", "default_rng()\n")
+        subprocess.run(["git", "init", "-q"], cwd=self.root, check=True)
+        result = subprocess.run(
+            [sys.executable, script], cwd=self.root, capture_output=True, text=True
+        )
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("a.py:1:", result.stderr)
+        self.assertRegex(result.stderr, r"b\.py:\d+:\d+: fix Python syntax")
+        self.assertIn("c.py:1:1: default_rng", result.stderr)
+        self.assertNotIn("Traceback", result.stderr)
+
+    def test_rule_errors_still_surface(self):
+        path = self.write("good.py", "x = 1\n")
+        with mock.patch.object(lint, "random_starts", side_effect=RuntimeError("bug")):
+            with self.assertRaisesRegex(RuntimeError, "bug"):
+                list(lint.python_errors(path))
 
     def test_only_comment_tokens_require_justification(self):
         path = self.write(
