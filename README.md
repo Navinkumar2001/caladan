@@ -103,6 +103,10 @@ The [constrained search](examples/optimization) compares a grid with three local
 - `solve_sensitivities(device, x, modes, step=dx)` gives the change of frequency, wavelength and power loss of each mode with a design parameter x, for any function `device(x)` that builds the structure.
 - Results can be pickled. Those that hold arrays compare by identity. Compare their arrays with NumPy.
 
+## Substrate leakage
+
+For a high-index substrate, use [`solve_leaky_te`](benchmarks/leakage) to estimate the complex propagation constant and power loss of a vertical resonance. This separate calculation needs a trial effective index. The coupled-wave solvers still require a bound guide.
+
 ## Wavelength-dependent indices
 
 For measured data, [examples/tabulated_index.py](examples/tabulated_index.py) uses a synthetic table of vacuum wavelength, refractive index and extinction. Supply the input unit and query in metres. Use the intersection of all tables’ ranges for the Bragg search. The TE profile uses the real part of the averaged permittivity. The Bragg reference reports absorption to first order. The example checks absorption separately with `solve_stack`, which retains the complex index.
