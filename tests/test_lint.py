@@ -67,7 +67,13 @@ class LintTests(unittest.TestCase):
             ("linalg.eigsh(a, k=1)", 1),
             ("eigs(a, k=1, v0=start)", 0),
             ("np.random.default_rng()", 1),
+            ("np.random.default_rng(None)", 1),
+            ("np.random.default_rng(seed=None)", 1),
             ("np.random.default_rng(0)", 0),
+            ("np.random.default_rng(seed=0)", 0),
+            ("np.random.default_rng(seed)", 0),
+            ("np.random.default_rng(seed=value)", 0),
+            ("np.random.default_rng(**options)", 0),
         ):
             with self.subTest(source=source):
                 self.assertEqual(len(self.messages(lint.random_starts, source)), count)
