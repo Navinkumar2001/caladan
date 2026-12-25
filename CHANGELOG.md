@@ -30,6 +30,7 @@
 
 ### Fixed
 
+- A malformed Python file now gets a located syntax diagnostic without hiding errors in other files.
 - The test runner prints completed files immediately and keeps the original order in the final rerun command.
 - The Markdown checker validates local files and headings linked through reference definitions.
 - A failed `save_results` write preserves the previous archive. Successful saves replace the destination file. ([#284](https://github.com/oakb1ack/caladan/issues/284))
