@@ -18,6 +18,7 @@
 - Read polarization maps and collect light over a cone with `FarField.stokes`. ([#198](https://github.com/oakb1ack/caladan/issues/198))
 - Export the holes of a finite cavity to a GDSII file with `write_gds`. `Circle.outline` and `Ellipse.outline` take the number of points. ([#200](https://github.com/oakb1ack/caladan/issues/200))
 - Search triangular-hole designs under wavelength, surface loss and feature size constraints with [`examples/optimization/search.py`](examples/optimization/search.py). ([#98](https://github.com/oakb1ack/caladan/issues/98))
+- Save couplings, modes and far fields with their structure, settings and version in one NPZ file with `save_results`, and read it with `load_results`. ([#68](https://github.com/oakb1ack/caladan/issues/68))
 - `Coupling.repeated` holds what repeated scattering adds to the coupling matrix.
 - `solve_coupling` warns when large holes leave the guide so close to cutoff that repeated scattering diverges.
 

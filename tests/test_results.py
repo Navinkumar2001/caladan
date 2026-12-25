@@ -63,6 +63,7 @@ def others(guide, reference, mode, beam):
         "cell": cal.solve_cell_field(
             guide, mode.fields[:, 0, 0], 0, points=2, cutoff=1
         ),
+        "saved": cal.SavedResults({"mode": mode}, guide, {"cutoff": 2}, "0.1.0"),
     }
 
 
