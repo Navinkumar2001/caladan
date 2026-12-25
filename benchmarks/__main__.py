@@ -26,6 +26,7 @@ from benchmarks.liang_2011 import offset, tracking
 from benchmarks.liang_2011 import run as liang_2011
 from benchmarks.liang_2012 import beam, beam_figure, refinement, spectrum, thresholds
 from benchmarks.liu_2012 import run as liu
+from benchmarks.manifest import write_manifest
 from benchmarks.meep_2d import compare as meep_2d
 from benchmarks.rcwa import band_edges, bands, surface
 from benchmarks.records import table
@@ -457,6 +458,11 @@ def main(arguments=None) -> int:
         help="save and reuse completed records in DIR",
         metavar="DIR",
     )
+    parser.add_argument(
+        "--manifest",
+        type=Path,
+        help="save run metadata and reference hashes to a new JSON file",
+    )
     args = parser.parse_args(arguments)
     names = args.names
     chosen = [
@@ -474,6 +480,12 @@ def main(arguments=None) -> int:
             checkpoints = Checkpoints(args.checkpoint_dir, fingerprint(HERE.parent))
         except (OSError, subprocess.CalledProcessError) as error:
             parser.error(f"cannot initialize checkpoints: {error}")
+
+    if args.manifest:
+        try:
+            write_manifest(args.manifest, HERE, chosen)
+        except OSError as error:
+            parser.error(str(error))
 
     changes, errors = [], []
     for record in chosen:

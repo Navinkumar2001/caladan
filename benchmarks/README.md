@@ -43,6 +43,10 @@ The runner ignores incomplete or corrupt checkpoints and reports which records
 it resumed on stderr. Checkpoint files are separate from the recorded CSV data.
 Omit the option to compute every record again.
 
+Run `python -m benchmarks liang_2011 --manifest run.json` with a fresh filename. Before computing, the runner records the selected CSV paths and SHA-256 digests, library versions, Git revisions when available, NumPy build-time BLAS information and thread environment settings. Keep the JSON alongside the comparison output. A manifest records the inputs even if the calculation later fails.
+
+A null revision means no local checkout was identified. Revisions describe HEAD and omit uncommitted edits. Unset thread variables leave scheduling to the runtime. The BLAS build configuration may differ from the libraries loaded at runtime.
+
 Each benchmark also runs as a module from the repository root after installing Caladan.
 
 ```sh
