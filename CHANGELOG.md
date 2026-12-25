@@ -30,6 +30,7 @@
 
 ### Fixed
 
+- The loss label check now recognizes inverse metres and centimetres written with superscripts or caret notation.
 - A malformed Python file now gets a located syntax diagnostic without hiding errors in other files.
 - The test runner prints completed files immediately and keeps the original order in the final rerun command.
 - The Markdown checker validates local files and headings linked through reference definitions.
