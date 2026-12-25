@@ -97,6 +97,27 @@ class LintTests(unittest.TestCase):
         )
         self.assertIn("add yaml", error)
 
+    def test_reference_links(self):
+        self.write("b.md", "## Results\n")
+        path = self.write(
+            "a.md",
+            "[valid][Other  file] [WEB][]\n"
+            "[missing][]\n"
+            "[again][Missing]\n"
+            "[section][wrong]\n"
+            "```md\n[missing][]\n[hidden]: nowhere.md\n```\n"
+            "[hidden][]\n"
+            '[other file]: <b.md#results> "Title"\n'
+            "[missing]: removed.csv\n"
+            "[wrong]: b.md#absent\n"
+            "[web]: https://example.org/page\n",
+        )
+        errors = list(lint.broken_links(path))
+        self.assertEqual(len(errors), 3)
+        self.assertIn(":2: removed.csv", errors[0])
+        self.assertIn(":3: removed.csv", errors[1])
+        self.assertIn(":4: b.md#absent", errors[2])
+
     def test_links_name_existing_files_and_headings(self):
         self.write("b.md", "# Validity range\n\n## Modes A, B & n_g\n")
         path = self.write(

@@ -162,11 +162,24 @@ def anchors(path):
     }
 
 
+def reference_key(label):
+    return " ".join(label.split()).casefold()
+
+
 def broken_links(path):
-    for number, line in enumerate(
-        prose(path.read_text(encoding="utf-8")).splitlines(), 1
-    ):
-        for link in re.findall(r"\]\(([^)\s]+)\)", line):
+    lines = prose(path.read_text(encoding="utf-8")).splitlines()
+    definitions = {}
+    for line in lines:
+        match = re.match(r"^ {0,3}\[([^\]]+)\]:\s*(?:<([^>]+)>|(\S+))", line)
+        if match:
+            definitions.setdefault(reference_key(match[1]), match[2] or match[3])
+    for number, line in enumerate(lines, 1):
+        links = re.findall(r"\]\(([^)\s]+)\)", line)
+        for text, label in re.findall(r"\[([^\]]*)\]\[([^\]]*)\]", line):
+            target = definitions.get(reference_key(label or text))
+            if target:
+                links.append(target)
+        for link in links:
             if re.match(r"[a-z]+:", link):
                 continue
             file, _, anchor = link.partition("#")
