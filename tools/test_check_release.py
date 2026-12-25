@@ -1,3 +1,5 @@
+import subprocess
+import sys
 import unittest
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -19,6 +21,18 @@ class ReleaseTests(unittest.TestCase):
 
     def test_matching_metadata(self):
         check(self.root, "v1.2.3")
+
+    def test_empty_citation_cli(self):
+        self.citation.write_text("")
+        script = self.root / "tools/check_release.py"
+        script.parent.mkdir()
+        script.write_bytes(Path(__file__).with_name(script.name).read_bytes())
+        result = subprocess.run(
+            [sys.executable, str(script), "v1.2.3"], capture_output=True, text=True
+        )
+        self.assertEqual(result.returncode, 2)
+        self.assertIn("CITATION.cff", result.stderr)
+        self.assertNotIn("Traceback", result.stderr)
 
     def test_wrong_tag(self):
         with self.assertRaisesRegex(ValueError, "expected tag"):

@@ -19,6 +19,8 @@ def check(root, tag):
     citation = yaml.load(
         (root / "CITATION.cff").read_text(encoding="utf-8"), Loader=yaml.BaseLoader
     )
+    if not isinstance(citation, dict):
+        raise ValueError("CITATION.cff must contain a YAML mapping")
     if citation.get("version") != version:
         raise ValueError(f"set CITATION.cff version to {version}")
     released = str(citation.get("date-released", ""))
