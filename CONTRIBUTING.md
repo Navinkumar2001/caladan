@@ -48,6 +48,16 @@ Prefer names and tests over narration, change history, and workaround notes. Kee
 
 ## Release a version
 
+Before tagging, run the read-only check from the repository root with Python 3.11 or later in a release environment. Replace the example tag with the candidate. The check reads local files only and does not need registry credentials or an existing tag.
+
+```sh
+python -m pip install PyYAML
+python -m unittest tools.test_check_release
+python tools/check_release.py v0.1.0
+```
+
+The tag must match the project and citation versions. The first release below Unreleased must match that version and the citation date. The release workflow separately verifies the installed distribution.
+
 1. For the first release, enable [Zenodo archiving](https://zenodo.org/account/settings/github/) for `oakb1ack/caladan`. Configure [TestPyPI](https://test.pypi.org/manage/account/publishing/) and [PyPI](https://pypi.org/manage/account/publishing/) pending publishers for project `caladan`, owner `oakb1ack`, repository `caladan`, workflow `release.yml` and environments `testpypi` and `pypi` respectively. Restrict both GitHub environments to release tags and require approval for `pypi`.
 2. In a release PR, match the version in `pyproject.toml` and `CITATION.cff`, add the release date to the citation and move the changelog entries under `## 0.1.0 - YYYY-MM-DD` below an empty Unreleased heading. Update the installation instructions for PyPI. Replace the example version and date with the actual ones.
 3. After merge and successful CI, tag that commit with the matching version, e.g. `v0.1.0`, and push the tag. Run `gh workflow run release.yml --ref v0.1.0`. The workflow builds once, uploads to TestPyPI and checks the installed wheel against the build hash and README example. Review the result before approving PyPI. The same checks run after publication. If a verification job fails, rerun the failed jobs only.
