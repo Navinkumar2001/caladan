@@ -24,6 +24,33 @@ class RunnerTests(unittest.TestCase):
                 code = runner.main(["-j", "2", *arguments])
         return code, output.getvalue()
 
+    def test_timeout_keeps_output_and_runs_sibling(self):
+        body = "import time; print('waiting', flush=True); time.sleep(15)"
+        original = runner.subprocess.Popen
+        children = []
+
+        def record(*args, **kwargs):
+            child = original(*args, **kwargs)
+            children.append(child)
+            return child
+
+        with mock.patch.object(runner.subprocess, "Popen", side_effect=record):
+            code, output = self.run_files("--timeout", "3", a=body, b="pass")
+        self.assertTrue(code)
+        self.assertEqual(len(children), 2)
+        self.assertTrue(all(child.poll() is not None for child in children))
+        self.assertIn("test_a.py  timed out after 3 s", output)
+        self.assertIn("waiting", output)
+        self.assertIn("test_b.py  ok", output)
+        self.assertTrue(output.endswith("Rerun with python tools/test.py test_a.py\n"))
+
+    def test_invalid_timeouts(self):
+        for value in ("0", "-1", "nan", "inf"):
+            with self.subTest(value=value), redirect_stderr(io.StringIO()):
+                with self.assertRaises(SystemExit) as error:
+                    self.run_files("--timeout", value, a="pass")
+                self.assertEqual(error.exception.code, 2)
+
     def test_every_file_runs(self):
         code, output = self.run_files(a="pass", b="pass")
         self.assertFalse(code)

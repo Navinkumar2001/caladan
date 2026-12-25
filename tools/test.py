@@ -1,12 +1,14 @@
 """Run each test file in its own process, several at a time."""
 
 import argparse
+import math
 import os
 import re
 import subprocess
 import sys
 import time
 from concurrent.futures import ThreadPoolExecutor
+from functools import partial
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -24,21 +26,26 @@ SLOW = (
 )
 
 
-def run(path):
+def run(path, timeout=None):
     """Return the file name, exit code, output and duration in seconds."""
     start = time.perf_counter()
     command = "-X faulthandler -m unittest discover -v -s".split()
-    result = subprocess.run(
-        [sys.executable, *command, str(path.parent), "-p", path.name],
-        cwd=ROOT,
-        # Why: BLAS threads of files that run side by side compete for the cores.
-        env={"OPENBLAS_NUM_THREADS": "1", **os.environ},
-        stdout=subprocess.PIPE,
-        stderr=subprocess.STDOUT,
-        text=True,
-        encoding="utf-8",
-        errors="replace",
-    )
+    try:
+        result = subprocess.run(
+            [sys.executable, *command, str(path.parent), "-p", path.name],
+            cwd=ROOT,
+            timeout=timeout,
+            # Why: BLAS threads of files that run side by side compete for the cores.
+            env={"OPENBLAS_NUM_THREADS": "1", **os.environ},
+            stdout=subprocess.PIPE,
+            stderr=subprocess.STDOUT,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+        )
+    except subprocess.TimeoutExpired as error:
+        output = (error.stdout or b"").decode("utf-8", errors="replace")
+        return path.name, None, output, time.perf_counter() - start
     return path.name, result.returncode, result.stdout, time.perf_counter() - start
 
 
@@ -59,7 +66,14 @@ def main(arguments=None):
     parser.add_argument("names", nargs="*", help="files such as test_mode.py")
     parser.add_argument("-j", "--jobs", type=int, default=os.cpu_count())
     parser.add_argument("--no-skips", action="store_true", help="fail on a skip")
+    parser.add_argument(
+        "--timeout", type=float, help="seconds per file (default: unlimited)"
+    )
     options = parser.parse_args(arguments)
+    if options.timeout is not None and (
+        not math.isfinite(options.timeout) or options.timeout <= 0
+    ):
+        parser.error("--timeout must be a positive finite number of seconds")
     files = {path.name: path for path in sorted((ROOT / "tests").glob("test_*.py"))}
     if unknown := set(options.names) - set(files):
         parser.error(f"unknown test files {', '.join(sorted(unknown))}")
@@ -69,8 +83,12 @@ def main(arguments=None):
     ]
     start, failed = time.perf_counter(), []
     with ThreadPoolExecutor(options.jobs) as pool:
-        for name, code, output, seconds in pool.map(run, map(files.get, names)):
-            reason = problem(code, output, options.no_skips)
+        run_file = partial(run, timeout=options.timeout)
+        for name, code, output, seconds in pool.map(run_file, map(files.get, names)):
+            if code is None:
+                reason = f"timed out after {options.timeout:g} s"
+            else:
+                reason = problem(code, output, options.no_skips)
             print(f"{seconds:6.1f} s  {name}  {reason or 'ok'}", flush=True)
             if reason:
                 failed.append(name)
