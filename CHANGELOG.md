@@ -30,6 +30,7 @@
 
 ### Fixed
 
+- The import check reads dependency names from TOML even when requirements use extras, markers or single quotes.
 - The reproducibility check now reports explicit `None` seeds passed to `default_rng`.
 - The loss label check now recognizes inverse metres and centimetres written with superscripts or caret notation.
 - A malformed Python file now gets a located syntax diagnostic without hiding errors in other files.

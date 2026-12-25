@@ -129,8 +129,27 @@ class LintTests(unittest.TestCase):
             with self.subTest(source=source):
                 self.assertEqual(len(self.messages(lint.loss_labels, source)), count)
 
+    def test_dependency_formats(self):
+        path = self.write(
+            "p.toml",
+            """[project]
+dependencies=[
+    'numpy[extra]>=1.21', # direct requirement
+    'scipy ; python_version >= "3.10"',
+    "some-package @ https://example.org/package.whl",
+]
+[tool.other]
+dependencies = ["ignored"]
+""",
+        )
+        self.assertEqual(lint.dependencies(path), {"numpy", "scipy", "some-package"})
+        path = self.write("empty.toml", "[project]\nname = 'example'\n")
+        self.assertEqual(lint.dependencies(path), set())
+
     def test_imports_are_declared(self):
-        path = self.write("p.toml", 'dependencies = ["numpy>=1.21.2", "scipy"]\n')
+        path = self.write(
+            "p.toml", '[project]\ndependencies = ["numpy>=1.21.2", "scipy"]\n'
+        )
         declared = lint.dependencies(path)
         self.assertEqual(declared, {"numpy", "scipy"})
         source = "import math, yaml\nfrom scipy.special import j1\nfrom . import a\n"

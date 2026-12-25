@@ -9,6 +9,11 @@ import tokenize
 from functools import partial
 from pathlib import Path
 
+if sys.version_info >= (3, 11):
+    import tomllib
+else:
+    import tomli as tomllib
+
 ROOT = Path(__file__).resolve().parents[1]
 COMMENT = re.compile(r"# (?:Why|Reference): \S.*|# noqa: [A-Z0-9, ]+")
 LOSS = re.compile(
@@ -128,10 +133,12 @@ def undeclared(node, declared):
 
 
 def dependencies(path):
-    listed = re.search(
-        r"^dependencies = \[(.*?)\]", path.read_text(encoding="utf-8"), re.M | re.S
-    )
-    return set(re.findall(r'"([\w-]+)', listed[1]))
+    with path.open("rb") as source:
+        project = tomllib.load(source).get("project", {})
+    return {
+        re.match(r"\s*([\w.-]+)", requirement)[1]
+        for requirement in project.get("dependencies", [])
+    }
 
 
 def python_errors(path, declared=None):
