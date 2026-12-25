@@ -8,7 +8,7 @@ import signal
 import subprocess
 import sys
 import time
-from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import ThreadPoolExecutor, as_completed
 from functools import partial
 from pathlib import Path
 
@@ -111,7 +111,9 @@ def main(arguments=None):
     start, failed = time.perf_counter(), []
     with ThreadPoolExecutor(options.jobs) as pool:
         run_file = partial(run, timeout=options.timeout)
-        for name, code, output, seconds in pool.map(run_file, map(files.get, names)):
+        futures = [pool.submit(run_file, files[name]) for name in names]
+        for future in as_completed(futures):
+            name, code, output, seconds = future.result()
             if code is None:
                 reason = f"timed out after {options.timeout:g} s"
             else:
@@ -125,6 +127,8 @@ def main(arguments=None):
                     print(f"          {line.strip()}")
     print(f"{len(names)} files in {time.perf_counter() - start:.0f} s")
     if failed:
+        order = {name: i for i, name in enumerate(names)}
+        failed.sort(key=order.get)
         print(f"FAILED {' '.join(failed)}")
         print(f"Rerun with python tools/test.py {' '.join(failed)}")
     return bool(failed)
