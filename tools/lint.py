@@ -156,10 +156,15 @@ def anchors(path):
     text = re.sub(
         r"^```.*?^```", "", path.read_text(encoding="utf-8"), flags=re.M | re.S
     )
-    return {
-        re.sub(r"[^\w\- ]", "", heading.lower()).replace(" ", "-")
-        for heading in re.findall(r"^#+ +(.+?) *$", text, re.M)
-    }
+    next_suffix = {}
+    for heading in re.findall(r"^#+ +(.+?) *$", text, re.M):
+        base = re.sub(r"[^\w\- ]", "", heading.lower()).replace(" ", "-")
+        slug = base
+        while slug in next_suffix:
+            slug = f"{base}-{next_suffix[base]}"
+            next_suffix[base] += 1
+        next_suffix[slug] = 1
+    return set(next_suffix)
 
 
 def broken_links(path):
