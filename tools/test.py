@@ -6,7 +6,7 @@ import re
 import subprocess
 import sys
 import time
-from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -69,7 +69,9 @@ def main(arguments=None):
     ]
     start, failed = time.perf_counter(), []
     with ThreadPoolExecutor(options.jobs) as pool:
-        for name, code, output, seconds in pool.map(run, map(files.get, names)):
+        futures = [pool.submit(run, files[name]) for name in names]
+        for future in as_completed(futures):
+            name, code, output, seconds = future.result()
             reason = problem(code, output, options.no_skips)
             print(f"{seconds:6.1f} s  {name}  {reason or 'ok'}", flush=True)
             if reason:
@@ -80,6 +82,8 @@ def main(arguments=None):
                     print(f"          {line.strip()}")
     print(f"{len(names)} files in {time.perf_counter() - start:.0f} s")
     if failed:
+        order = {name: i for i, name in enumerate(names)}
+        failed.sort(key=order.get)
         print(f"FAILED {' '.join(failed)}")
         print(f"Rerun with python tools/test.py {' '.join(failed)}")
     return bool(failed)
