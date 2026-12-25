@@ -4,6 +4,7 @@ import argparse
 import math
 import os
 import re
+import signal
 import subprocess
 import sys
 import time
@@ -30,23 +31,38 @@ def run(path, timeout=None):
     """Return the file name, exit code, output and duration in seconds."""
     start = time.perf_counter()
     command = "-X faulthandler -m unittest discover -v -s".split()
-    try:
-        result = subprocess.run(
-            [sys.executable, *command, str(path.parent), "-p", path.name],
-            cwd=ROOT,
-            timeout=timeout,
-            # Why: BLAS threads of files that run side by side compete for the cores.
-            env={"OPENBLAS_NUM_THREADS": "1", **os.environ},
-            stdout=subprocess.PIPE,
-            stderr=subprocess.STDOUT,
-            text=True,
-            encoding="utf-8",
-            errors="replace",
-        )
-    except subprocess.TimeoutExpired as error:
-        output = (error.stdout or b"").decode("utf-8", errors="replace")
-        return path.name, None, output, time.perf_counter() - start
-    return path.name, result.returncode, result.stdout, time.perf_counter() - start
+    with subprocess.Popen(
+        [sys.executable, *command, str(path.parent), "-p", path.name],
+        cwd=ROOT,
+        start_new_session=timeout is not None and os.name == "posix",
+        # Why: BLAS threads of files that run side by side compete for the cores.
+        env={"OPENBLAS_NUM_THREADS": "1", **os.environ},
+        stdout=subprocess.PIPE,
+        stderr=subprocess.STDOUT,
+        text=True,
+        encoding="utf-8",
+        errors="replace",
+    ) as process:
+        try:
+            output, _ = process.communicate(timeout=timeout)
+            code = process.returncode
+        except subprocess.TimeoutExpired:
+            # Why: A solver launched by a test can keep the output pipe open.
+            if os.name == "nt":
+                subprocess.run(
+                    ["taskkill", "/F", "/T", "/PID", str(process.pid)],
+                    stdout=subprocess.DEVNULL,
+                    stderr=subprocess.DEVNULL,
+                )
+                process.kill()
+            else:
+                try:
+                    os.killpg(process.pid, signal.SIGKILL)
+                except ProcessLookupError:
+                    pass
+            output, _ = process.communicate()
+            code = None
+    return path.name, code, output, time.perf_counter() - start
 
 
 def problem(code, output, no_skips):

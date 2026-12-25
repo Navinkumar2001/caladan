@@ -1,4 +1,5 @@
 import io
+import time
 import unittest
 from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
@@ -31,7 +32,8 @@ class RunnerTests(unittest.TestCase):
 
         def record(*args, **kwargs):
             child = original(*args, **kwargs)
-            children.append(child)
+            if kwargs.get("cwd") == runner.ROOT:
+                children.append(child)
             return child
 
         with mock.patch.object(runner.subprocess, "Popen", side_effect=record):
@@ -43,6 +45,21 @@ class RunnerTests(unittest.TestCase):
         self.assertIn("waiting", output)
         self.assertIn("test_b.py  ok", output)
         self.assertTrue(output.endswith("Rerun with python tools/test.py test_a.py\n"))
+
+    def test_timeout_stops_solver_process(self):
+        with TemporaryDirectory() as directory:
+            marker = Path(directory) / "finished"
+            solver = (
+                "import pathlib, time; print('solver started', flush=True); "
+                f"time.sleep(4); pathlib.Path({str(marker)!r}).touch()"
+            )
+            body = f"import subprocess, sys; subprocess.run([sys.executable, '-c', {solver!r}])"
+            code, output = self.run_files("--timeout", "3", a=body, b="pass")
+            self.assertTrue(code)
+            self.assertIn("solver started", output)
+            self.assertIn("test_b.py  ok", output)
+            time.sleep(2)
+            self.assertFalse(marker.exists())
 
     def test_invalid_timeouts(self):
         for value in ("0", "-1", "nan", "inf"):
