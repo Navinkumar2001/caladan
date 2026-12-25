@@ -126,6 +126,55 @@ class LintTests(unittest.TestCase):
         )
         self.assertIn("add yaml", error)
 
+    def test_multiline_reference_and_tilde_fence(self):
+        path = self.write(
+            "a.md",
+            "~~~md\n[hidden][]\n[hidden]: example.md\n~~~\n"
+            "[guide][doc]\n\n[doc]:\n  missing.md\n",
+        )
+        errors = list(lint.broken_links(path))
+        self.assertEqual(len(errors), 1)
+        self.assertIn(":5: missing.md", errors[0])
+
+    def test_reference_links(self):
+        self.write("b.md", "## Results\n")
+        path = self.write(
+            "a.md",
+            "[valid][Other  file] [WEB][]\n"
+            "[missing][]\n"
+            "[again][Missing]\n"
+            "[section][wrong]\n"
+            "```md\n[missing][]\n[hidden]: nowhere.md\n```\n"
+            "[hidden][]\n"
+            '[other file]: <b.md#results> "Title"\n'
+            "[missing]: removed.csv\n"
+            "[wrong]: b.md#absent\n"
+            "[web]: https://example.org/page\n",
+        )
+        errors = list(lint.broken_links(path))
+        self.assertEqual(len(errors), 3)
+        self.assertIn(":2: removed.csv", errors[0])
+        self.assertIn(":3: removed.csv", errors[1])
+        self.assertIn(":4: b.md#absent", errors[2])
+
+    def test_links_to_repeated_headings(self):
+        self.write("b.md", "# Results\n```md\n# Results\n```\n## Results\n")
+        path = self.write(
+            "a.md",
+            "[first](b.md#results)\n"
+            "[second](b.md#results-1)\n"
+            "[missing](b.md#results-2)\n",
+        )
+        errors = list(lint.broken_links(path))
+        self.assertEqual(len(errors), 1)
+        self.assertIn(":3: b.md#results-2", errors[0])
+
+    def test_numbered_headings_reserve_their_anchors(self):
+        path = self.write("a.md", "# Résumé\n# Résumé-1\n# résumé!\n# Résumé-1\n")
+        self.assertEqual(
+            lint.anchors(path), {"résumé", "résumé-1", "résumé-2", "résumé-1-1"}
+        )
+
     def test_links_name_existing_files_and_headings(self):
         self.write("b.md", "# Validity range\n\n## Modes A, B & n_g\n")
         path = self.write(

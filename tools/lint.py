@@ -153,30 +153,56 @@ def python_errors(path, declared=None):
                 yield f"{path}:{node.lineno}:{node.col_offset + 1}: {message}"
 
 
+def unfenced(text):
+    """Blank out fenced examples while preserving source line numbers."""
+    return re.sub(
+        r"^ {0,3}(`{3,}|~{3,})[^\n]*\n.*?(?:^ {0,3}\1[`~]*[ \t]*$|\Z)",
+        lambda match: "\n" * match[0].count("\n"),
+        text,
+        flags=re.M | re.S,
+    )
+
+
 def prose(text):
     """Blank out code, keeping the line numbers."""
-    fenced = re.sub(
-        r"^```.*?^```", lambda m: "\n" * m[0].count("\n"), text, flags=re.M | re.S
-    )
+    fenced = unfenced(text)
     return re.sub(r"`[^`\n]*`", lambda m: re.sub(r"[\[\]()]", " ", m[0]), fenced)
 
 
 def anchors(path):
     """Return the anchors that GitHub gives to the headings of a file."""
-    text = re.sub(
-        r"^```.*?^```", "", path.read_text(encoding="utf-8"), flags=re.M | re.S
-    )
-    return {
-        re.sub(r"[^\w\- ]", "", heading.lower()).replace(" ", "-")
-        for heading in re.findall(r"^#+ +(.+?) *$", text, re.M)
-    }
+    text = unfenced(path.read_text(encoding="utf-8"))
+    next_suffix = {}
+    for heading in re.findall(r"^#+ +(.+?) *$", text, re.M):
+        base = re.sub(r"[^\w\- ]", "", heading.lower()).replace(" ", "-")
+        slug = base
+        while slug in next_suffix:
+            slug = f"{base}-{next_suffix[base]}"
+            next_suffix[base] += 1
+        next_suffix[slug] = 1
+    return set(next_suffix)
+
+
+def reference_key(label):
+    return " ".join(label.split()).casefold()
 
 
 def broken_links(path):
-    for number, line in enumerate(
-        prose(path.read_text(encoding="utf-8")).splitlines(), 1
+    content = prose(path.read_text(encoding="utf-8"))
+    definitions = {}
+    for match in re.finditer(
+        r"^ {0,3}\[([^\]\n]+)\]:[ \t]*(?:\n[ \t]*)?(?:<([^>\n]+)>|(\S+))",
+        content,
+        re.M,
     ):
-        for link in re.findall(r"\]\(([^)\s]+)\)", line):
+        definitions.setdefault(reference_key(match[1]), match[2] or match[3])
+    for number, line in enumerate(content.splitlines(), 1):
+        links = re.findall(r"\]\(([^)\s]+)\)", line)
+        for text, label in re.findall(r"\[([^\]]*)\]\[([^\]]*)\]", line):
+            target = definitions.get(reference_key(label or text))
+            if target:
+                links.append(target)
+        for link in links:
             if re.match(r"[a-z]+:", link):
                 continue
             file, _, anchor = link.partition("#")
