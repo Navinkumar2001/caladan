@@ -12,7 +12,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 COMMENT = re.compile(r"# (?:Why|Reference): \S.*|# noqa: [A-Z0-9, ]+")
 LOSS = re.compile(
-    r"(?:\b(\w+) )?\b(loss|threshold)\b[ :]*(?:[\d.]+ *)?\(?(?:/ ?|1/)c?m\b"
+    r"(?:\b(\w+) )?\b(loss|threshold)\b[ :]*(?:[\d.]+ *)?\(?"
+    r"(?:(?:/ ?|1/)c?m\b|c?m(?:⁻¹|\^[-−]1|\^\{[-−]1\})(?!\w))"
 )
 KINDS = ("Changed", "Added", "Fixed", "Deprecated", "Removed", "Security")
 
