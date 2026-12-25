@@ -95,6 +95,7 @@ The [constrained search](examples/optimization) compares a grid with three local
 - Finite-cavity eigenvalues are (δ − iα)L, where α is an amplitude loss. Gain is normally quoted for power, so compare it with `mode.power_loss`, which is 2α.
 - `solve_finite` also finds modes that vary too fast for the model, and they can have the lowest loss. `mode.resolved` tells them apart, and `solve_lasing` leaves them out.
 - `epsilon_fourier(layer, m, n)` averages ε(r) exp(−iG·r) over a cell. Liang's papers use the opposite sign. `liang_indices` converts between them.
+- `coupling_coefficients` gives κ1D, κ2D±, R, I and μ in the convention of [Inoue et al.](https://doi.org/10.1038/s41467-022-30910-7), where fields vary as exp(+iωt). It needs holes that are symmetric about y = x.
 - For dispersive materials, define a function `device(wavelength)` that builds the same geometry with indices at that vacuum wavelength. Use `stack, ref = cal.solve_dispersive_bragg(device, (950e-9, 1050e-9))` with bounds inside your data. Pass `cal.solve_coupling(stack, mode=ref.order)` and `ref` to `solve_periodic` so the frequency shift includes material dispersion.
 - `save_results` writes results with their structure and settings to an NPZ file that any NumPy can open. `load_results` restores them exactly.
 - Results can be pickled. Those that hold arrays compare by identity. Compare their arrays with NumPy.
