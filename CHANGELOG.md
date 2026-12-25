@@ -29,6 +29,7 @@
 - Differentiate frequency, wavelength and power loss with any design parameter with `solve_sensitivities`, for periodic and finite modes. ([#96](https://github.com/oakb1ack/caladan/issues/96))
 - Separate changes in mode shape from changes in radiation in the [repeated scattering study](benchmarks/rcwa/scattering.py). ([#177](https://github.com/oakb1ack/caladan/issues/177))
 - `Coupling.repeated` holds what repeated scattering adds to the coupling matrix.
+- Check how Fourier truncation and fit window affect [weak triangular-hole resonances](benchmarks/rcwa/weak.py). ([#192](https://github.com/oakb1ack/caladan/issues/192))
 - `solve_coupling` warns when large holes leave the guide so close to cutoff that repeated scattering diverges.
 
 ### Fixed
