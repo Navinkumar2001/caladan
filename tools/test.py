@@ -97,6 +97,8 @@ def main(arguments=None):
         "--timeout", type=float, help="seconds per file (default: unlimited)"
     )
     options = parser.parse_args(arguments)
+    if options.jobs is not None and options.jobs < 1:
+        parser.error("--jobs must be at least 1")
     if options.timeout is not None and (
         not math.isfinite(options.timeout) or options.timeout <= 0
     ):
