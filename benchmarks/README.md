@@ -28,6 +28,8 @@ python -m benchmarks
 python -m benchmarks liang_2011 wenzel_2025/linewidth.csv
 ```
 
+Discover selectable benchmark names and CSV paths without running any solvers with `python -m benchmarks --list`. The list marks benchmarks that use stored external reference results. Give a name or path to list only that selection.
+
 The table shows the case of each quantity that changed most. The exit code is 1 if a change exceeds its limit. The limits are in [`__main__.py`](__main__.py).
 
 To keep completed records across an interruption, use a scratch directory with

@@ -451,7 +451,12 @@ def show(changes: list[Change]) -> None:
 
 def main(arguments=None) -> int:
     parser = argparse.ArgumentParser(prog="python -m benchmarks", description=__doc__)
-    parser.add_argument("names", nargs="*", help="benchmarks or files to run")
+    parser.add_argument("names", nargs="*", help="benchmarks or files to select")
+    parser.add_argument(
+        "--list",
+        action="store_true",
+        help="list selectable records without computing them",
+    )
     parser.add_argument(
         "--checkpoint-dir",
         type=Path,
@@ -465,14 +470,34 @@ def main(arguments=None) -> int:
     )
     args = parser.parse_args(arguments)
     names = args.names
+    available = records()
     chosen = [
         r
-        for r in records()
+        for r in available
         if not names or r.path in names or r.path.split("/")[0] in names
     ]
-    known = {name for r in records() for name in (r.path, r.path.split("/")[0])}
+    known = {name for r in available for name in (r.path, r.path.split("/")[0])}
     if unknown := set(names) - known:
         parser.error(f"unknown benchmark {', '.join(sorted(unknown))}")
+
+    if args.list:
+        if args.checkpoint_dir is not None or args.manifest is not None:
+            parser.error(
+                "--list cannot be combined with --checkpoint-dir or --manifest"
+            )
+        groups = {}
+        for record in chosen:
+            groups.setdefault(record.path.split("/")[0], []).append(record.path)
+        for name, paths in sorted(groups.items()):
+            reference = (
+                f" (uses recorded reference data from {EXTERNAL[name]})"
+                if name in EXTERNAL
+                else ""
+            )
+            print(f"{name}{reference}")
+            for path in sorted(paths):
+                print(f"  {path}")
+        return 0
 
     checkpoints = None
     if args.checkpoint_dir is not None:
