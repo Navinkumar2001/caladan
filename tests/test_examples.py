@@ -77,6 +77,16 @@ class ExampleTests(unittest.TestCase):
         self.assertIn("far_field.py", outputs)
         self.assertIn("circular_hole.py", outputs)
 
+        lines = outputs["fourier_phase.py"].splitlines()
+        self.assertEqual(len(lines), 5)
+        for line, indices, factor in zip(
+            lines[1:4], [(0, 0), (1, 0), (0, 1)], [1, -1j, 1], strict=True
+        ):
+            m, n, before, after = line.split()
+            self.assertEqual((int(m), int(n)), indices)
+            self.assertAlmostEqual(complex(after), factor * complex(before), places=10)
+        self.assertIn("acquires -i", lines[-1])
+
         far_field = outputs["far_field.py"]
         circular = re.search(
             r"circular:.*?on-axis intensity / peak ([\d.]+)", far_field, re.S

@@ -96,7 +96,7 @@ The [constrained search](examples/optimization) compares a grid with three local
 - Coupled waves are ordered Rx, Sx, Ry, Sy.
 - Finite-cavity eigenvalues are (δ − iα)L, where α is an amplitude loss. Gain is normally quoted for power, so compare it with `mode.power_loss`, which is 2α.
 - `solve_finite` also finds modes that vary too fast for the model, and they can have the lowest loss. `mode.resolved` tells them apart, and `solve_lasing` leaves them out.
-- `epsilon_fourier(layer, m, n)` averages ε(r) exp(−iG·r) over a cell. Liang's papers use the opposite sign. `liang_indices` converts between them.
+- `epsilon_fourier(layer, m, n)` averages ε(r) exp(−iG·r) over a cell. Liang's papers use the opposite sign. `liang_indices` converts between them. Run [the quarter-period translation example](examples/fourier_phase.py) to check the complex phase.
 - `structure.diffraction_orders(wavelength, (kx, ky))` lists open and grazing orders in each exterior. Wavevectors are in rad/m. If a nonzero order propagates, check the loss budget with a full-wave solver. The four-wave radiation calculation includes only the zeroth outgoing order.
 - `solve_bands(coupling, reference, path)` gives frequency and loss of the four bands along a path of wavevectors near Γ. It agrees with [RCWA](benchmarks/rcwa/README.md#bands-near-γ) up to about 0.01 · 2π/a.
 - `coupling_coefficients` gives κ1D, κ2D±, R, I and μ in the convention of [Inoue et al.](https://doi.org/10.1038/s41467-022-30910-7), where fields vary as exp(+iωt). It needs holes that are symmetric about y = x.

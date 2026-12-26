@@ -8,6 +8,7 @@ Install [Caladan](../README.md#install) and run the commands from the repository
 |---|---|
 | `python examples/bragg.py` | Start here for effective index, layer overlaps and the vertical field. |
 | `python examples/circular_hole.py` | Check the Fourier harmonics of a circular hole. |
+| `python examples/fourier_phase.py` | Verify the sign of the Fourier phase after translating a hole. |
 | `python examples/algaas.py` | Find dispersive band edges with AlGaAs materials. |
 | `python examples/tabulated_index.py` | Use tabulated optical constants in a dispersive Bragg calculation. |
 | `python examples/traced_hole.py` | Trace a synthetic micrograph and use the polygon in a calculation. |
